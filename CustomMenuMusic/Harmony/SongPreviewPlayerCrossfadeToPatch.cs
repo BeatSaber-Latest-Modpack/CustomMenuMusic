@@ -25,9 +25,15 @@ namespace CustomMenuMusic.Harmony
             else {
                 CustomMenuMusic.IsMenuSongPlaying = false;
             }
-            var max = audioClip.length - duration;
+            // The game picks startTime for the default menu music from the length of its own clip,
+            // so after swapping in a custom clip it can point past the end and AudioSource.Play
+            // fails with "An invalid seek position was passed to this function".
+            var maxStart = Mathf.Max(0f, audioClip.length - 0.1f);
             if (startTime == -1) {
-                startTime = UnityEngine.Random.Range(0f, max < 0 ? 0 : audioClip.length);
+                startTime = UnityEngine.Random.Range(0f, Mathf.Clamp(audioClip.length - duration, 0f, maxStart));
+            }
+            else if (startTime < 0f || startTime > maxStart) {
+                startTime = isDefault ? UnityEngine.Random.Range(0f, maxStart) : 0f;
             }
             __state = isDefault;
         }
