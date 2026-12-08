@@ -22,12 +22,17 @@ namespace CustomMenuMusic
         private CurvedCanvasSettings _curvedCanvasSettings;
         private CurvedTextMeshPro _nowPlayingText;
         private string songName;
+        // Fallback poses, only used if the menu screens can't be found
         private static readonly Vector3 LeftPosition = new Vector3(-2.8f, 3f, 1);
         private static readonly Vector3 CenterPosition = new Vector3(0, 3.1f, 4.2f);
         private static readonly Vector3 RightPosition = new Vector3(2.8f, 3f, 1);
         private static readonly Vector3 LeftRotation = new Vector3(0, -60, 0);
         private static readonly Vector3 CenterRotation = new Vector3(0, 0, 0);
         private static readonly Vector3 RightRotation = new Vector3(0, 60, 0);
+        // Gap between the top edge of the screen (the MODS tab title on the left screen) and the center of the text, in meters
+        private const float ScreenTopMargin = 0.12f;
+        // How far the text is pulled horizontally from the screen toward the player at (0, 0), in meters
+        private const float TowardPlayerOffset = 0.15f;
 
         private static readonly Vector3 scale = new Vector3(0.01f, 0.01f, 0.01f);
         private static readonly Vector2 CanvasSize = new Vector2(100, 50);
@@ -35,6 +40,8 @@ namespace CustomMenuMusic
 
         [Inject]
         private readonly CMMTabViewController tabViewController;
+        [InjectOptional]
+        private readonly HierarchyManager hierarchyManager;
 
         public void SetCurrentSong(string newSong, bool isPath = true)
         {
@@ -97,9 +104,100 @@ namespace CustomMenuMusic
                     return;
             }
 
-            this.rootObject.transform.position = position;
-            this.rootObject.transform.eulerAngles = rotation;
             this.rootObject.transform.localScale = scale;
+
+            var worldRotation = Quaternion.Euler(rotation);
+            var screen = this.GetScreen(location);
+            if (screen != null && screen.transform is RectTransform screenTransform && TryGetPoseAboveScreen(screenTransform, out var screenPosition, out var screenRotation)) {
+                position = screenPosition;
+                worldRotation = screenRotation;
+            }
+            else {
+                Logger.Log("Menu screens not found, using the default Now Playing position", Logger.LogLevel.Warning);
+            }
+
+            this.rootObject.transform.SetPositionAndRotation(ApplyPlayerOffset(position), worldRotation);
+        }
+
+        /// <summary>
+        /// Applies the user's offset from the settings, measured from the player standing at (0, 0):
+        /// X is left/right as seen by the player, Y is up/down, Z is further away/closer.
+        /// </summary>
+        private static Vector3 ApplyPlayerOffset(Vector3 position)
+        {
+            var away = new Vector3(position.x, 0f, position.z);
+            away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.forward;
+            var right = Vector3.Cross(Vector3.up, away);
+            var config = PluginConfig.Instance;
+            return position + (right * config.NowPlayingOffsetX) + (Vector3.up * config.NowPlayingOffsetY) + (away * config.NowPlayingOffsetZ);
+        }
+
+        /// <summary>
+        /// Computes where the top center of a menu screen actually appears in the world, and which way it faces.
+        /// The game bends its UI around the player using the curve of the screen's canvas, so the flat
+        /// RectTransform corners are not where the panel is drawn. This applies the same curve the game uses.
+        /// </summary>
+        private static bool TryGetPoseAboveScreen(RectTransform screenTransform, out Vector3 position, out Quaternion rotation)
+        {
+            position = default;
+            rotation = default;
+
+            // Same lookup as HMUI's CurvedCanvasSettingsHelper: the nearest canvas's curve, else the root canvas's
+            var canvases = screenTransform.GetComponentsInParent<Canvas>(true);
+            if (canvases.Length == 0) {
+                return false;
+            }
+            var canvas = canvases[0];
+            var curve = canvas.GetComponent<CurvedCanvasSettings>();
+            if (curve == null) {
+                canvas = canvases[canvases.Length - 1];
+                curve = canvas.GetComponent<CurvedCanvasSettings>();
+            }
+            var canvasTransform = canvas.transform;
+
+            var corners = new Vector3[4];
+            screenTransform.GetWorldCorners(corners);
+            var topCenter = canvasTransform.InverseTransformPoint((corners[1] + corners[2]) / 2f);
+            topCenter.y += ScreenTopMargin / Mathf.Max(canvasTransform.lossyScale.y, 0.0001f);
+
+            if (curve != null && curve.radius > 0f) {
+                var curved = curve.TransformPointFromCanvasTo3D(new Vector2(topCenter.x, topCenter.y));
+                curved.z += topCenter.z;
+                position = canvasTransform.TransformPoint(curved);
+                // The panel faces outward from the curve's center, turned by the angle it sits at on the curve
+                rotation = canvasTransform.rotation * Quaternion.Euler(0f, topCenter.x / curve.radius * Mathf.Rad2Deg, 0f);
+            }
+            else {
+                position = canvasTransform.TransformPoint(topCenter);
+                rotation = canvasTransform.rotation;
+            }
+            var towardPlayer = new Vector3(-position.x, 0f, -position.z);
+            if (towardPlayer.magnitude > TowardPlayerOffset) {
+                position += towardPlayer.normalized * TowardPlayerOffset;
+            }
+            Logger.Log($"Now Playing placed above {screenTransform.name} at {position}, rotation {rotation.eulerAngles}", Logger.LogLevel.Debug);
+            return true;
+        }
+
+        private HMUI.Screen GetScreen(ConfigViewController.Location location)
+        {
+            var screenSystem = this.hierarchyManager != null ? this.hierarchyManager.GetComponent<ScreenSystem>() : null;
+            if (screenSystem == null) {
+                screenSystem = FindObjectOfType<ScreenSystem>();
+            }
+            if (screenSystem == null) {
+                return null;
+            }
+            switch (location) {
+                case ConfigViewController.Location.LeftPanel:
+                    return screenSystem.leftScreen;
+                case ConfigViewController.Location.CenterPanel:
+                    return screenSystem.mainScreen;
+                case ConfigViewController.Location.RightPanel:
+                    return screenSystem.rightScreen;
+                default:
+                    return null;
+            }
         }
 
         private void Awake()
@@ -117,13 +215,18 @@ namespace CustomMenuMusic
             this._canvas.renderMode = RenderMode.WorldSpace;
             var rectTransform = this._canvas.transform as RectTransform;
             rectTransform.sizeDelta = CanvasSize;
-            this.SetLocation((Location)PluginConfig.Instance.NowPlayingLocation);
             this._nowPlayingText = this.CreateText(this._canvas.transform as RectTransform, string.Empty, new Vector2(10, 31));
             rectTransform = this._nowPlayingText.transform as RectTransform;
             rectTransform.anchoredPosition = Vector2.one / 2;
             this._nowPlayingText.text = string.Empty;
             this._nowPlayingText.fontSize = 14;
             this.SetTextColor();
+        }
+
+        private void Start()
+        {
+            // Placed here rather than in Awake because injection hasn't happened yet in Awake
+            this.SetLocation((Location)PluginConfig.Instance.NowPlayingLocation);
         }
 
         private void OnDestroy()

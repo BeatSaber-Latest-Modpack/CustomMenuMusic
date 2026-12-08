@@ -8,15 +8,18 @@
     "",
     "A plugin to let you use custom music in your menu."
   ],
-  "gameVersion": "1.39.0",
+  "gameVersion": "1.46.0",
   "id": "Custom Menu Music",
   "icon": "CustomMenuMusic.Resources.KlouJam.png",
   "name": "Custom Menu Music",
-  "version": "9.0.1",
+  "version": "9.0.2",
   "dependsOn": {
     "BSIPA": "^4.3.5",
     "BS Utils": "^1.14.2",
     "BeatSaberMarkupLanguage": "^1.12.3",
     "SiraUtil": "^3.1.12"
+  },
+  "conflictsWith": {
+    "BeatSaberPlus_MenuMusic": "*"
   }
 }

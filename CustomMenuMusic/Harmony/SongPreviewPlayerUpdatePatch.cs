@@ -19,9 +19,20 @@ namespace CustomMenuMusic.Harmony
         /// <returns></returns>
         public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            foreach (var code in instructions.Select((x, i) => new { x, i })) {
-                yield return code.x.opcode == OpCodes.Ldc_R4 && (float)code.x.operand == 0f && code.i == 104 ? s_arguments : code.x;
+            var codes = instructions.ToList();
+            var crossfadeTo = AccessTools.Method(typeof(SongPreviewPlayer), nameof(SongPreviewPlayer.CrossfadeTo),
+                new Type[] { typeof(AudioClip), typeof(float), typeof(float), typeof(float), typeof(bool), typeof(Action) });
+            for (var i = 4; i < codes.Count; i++) {
+                if (!codes[i].Calls(crossfadeTo)) {
+                    continue;
+                }
+                // startTime is the third argument, pushed four instructions before the call
+                var startTime = codes[i - 4];
+                if (startTime.opcode == OpCodes.Ldc_R4 && (float)startTime.operand == 0f) {
+                    codes[i - 4] = new CodeInstruction(s_arguments).MoveLabelsFrom(startTime);
+                }
             }
+            return codes;
         }
     }
 }

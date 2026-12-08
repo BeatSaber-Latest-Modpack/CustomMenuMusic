@@ -3,12 +3,12 @@ using HarmonyLib;
 
 namespace CustomMenuMusic.Harmony
 {
-    [HarmonyPatch(typeof(SongPreviewPlayerPauseOnInputFocusLost), nameof(SongPreviewPlayerPauseOnInputFocusLost.HandleInputFocusCaptured))]
-    public class SongPreviewPlayerPauseOnInputFocusLostHandleInputFocusCapturedPatch
+    [HarmonyPatch(typeof(SongPreviewPlayerPauseOnInputFocusLost), nameof(SongPreviewPlayerPauseOnInputFocusLost.HandleSystemStateChange))]
+    public class SongPreviewPlayerPauseOnInputFocusLostHandleSystemStateChangePatch
     {
-        public static bool Prefix()
+        public static bool Prefix(XRSystemEventType eventType)
         {
-            return !PluginConfig.Instance.GrobalActiveSound;
+            return eventType != XRSystemEventType.InputFocusLost || !PluginConfig.Instance.GrobalActiveSound;
         }
     }
 }

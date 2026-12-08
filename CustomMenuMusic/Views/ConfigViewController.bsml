@@ -19,6 +19,9 @@
         <checkbox-setting value="show-now-playing" text="Show Now Playing" />
         <list-setting value="now-playing-location" text="Location" options="now-playing-location-range" formatter="format-now-playing-location" />
         <list-setting value="now-playing-color" text="Text Color" options="preset-colors" formatter="format-text-color" />
+        <slider-setting value="now-playing-offset-x" text="X (left / right)" hover-hint="Moves the text sideways as seen from where you stand" min="-2" max="2" increment="0.05" apply-on-change="true" formatter="format-meters" />
+        <slider-setting value="now-playing-offset-y" text="Y (down / up)" hover-hint="Moves the text up or down" min="-2" max="2" increment="0.05" apply-on-change="true" formatter="format-meters" />
+        <slider-setting value="now-playing-offset-z" text="Z (closer / further)" hover-hint="Moves the text toward you or away from you" min="-2" max="2" increment="0.05" apply-on-change="true" formatter="format-meters" />
       </settings-container>
     </settings-submenu>
   </settings-container>
