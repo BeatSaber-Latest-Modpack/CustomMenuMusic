@@ -8,11 +8,11 @@
     "",
     "A plugin to let you use custom music in your menu."
   ],
-  "gameVersion": "1.46.0",
+  "gameVersion": "1.47.0",
   "id": "Custom Menu Music",
   "icon": "CustomMenuMusic.Resources.KlouJam.png",
   "name": "Custom Menu Music",
-  "version": "9.0.3",
+  "version": "9.0.1+modpack.1",
   "dependsOn": {
     "BSIPA": "^4.3.5",
     "BS Utils": "^1.14.2",
