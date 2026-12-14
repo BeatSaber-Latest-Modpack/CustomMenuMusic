@@ -18,5 +18,8 @@
     "BS Utils": "^1.14.2",
     "BeatSaberMarkupLanguage": "^1.12.3",
     "SiraUtil": "^3.1.12"
+  },
+  "conflictsWith": {
+    "BeatSaberPlus_MenuMusic": "*"
   }
 }
