@@ -150,7 +150,7 @@ namespace CustomMenuMusic
                 yield break;
             }
             Logger.Log("Loading file @ " + resultSound);
-            var clipResponse = UnityWebRequestMultimedia.GetAudioClip(resultSound, AudioType.WAV);
+            var clipResponse = UnityWebRequestMultimedia.GetAudioClip(ToFileUri(resultSound), AudioType.WAV);
             yield return clipResponse.SendWebRequest();
             if (clipResponse.error != null) {
                 Logger.Log($"Unity Web Request Failed! Error: {clipResponse.error}", Logger.LogLevel.Error);
@@ -192,7 +192,7 @@ namespace CustomMenuMusic
             this.CurrentSongPath = this.GetNewSong();
             this.tabViewController.CurrentSongPath = PluginConfig.Instance.UseCustomMenuSongs ? "" : this.CurrentSongPath;
             Logger.Log("Loading file @ " + this.CurrentSongPath);
-            var clipResponse = UnityWebRequestMultimedia.GetAudioClip(this.CurrentSongPath, AudioType.OGGVORBIS);
+            var clipResponse = UnityWebRequestMultimedia.GetAudioClip(ToFileUri(this.CurrentSongPath), AudioType.OGGVORBIS);
             yield return clipResponse.SendWebRequest();
             if (clipResponse.error != null) {
                 Logger.Log($"Unity Web Request Failed! Error: {clipResponse.error}", Logger.LogLevel.Error);
@@ -257,6 +257,21 @@ namespace CustomMenuMusic
             finally {
                 this._isChangeing = false;
             }
+        }
+
+        private static string ToFileUri(string path)
+        {
+            if (string.IsNullOrEmpty(path) || path.Contains("://")) {
+                return path;
+            }
+            var segments = Path.GetFullPath(path).Replace('\\', '/').Split('/');
+            for (var i = 0; i < segments.Length; i++) {
+                if (i == 0 && segments[i].EndsWith(":")) {
+                    continue;
+                }
+                segments[i] = Uri.EscapeDataString(segments[i]);
+            }
+            return "file:///" + string.Join("/", segments);
         }
     }
 }
