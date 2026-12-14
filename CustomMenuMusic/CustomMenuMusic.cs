@@ -24,6 +24,7 @@ namespace CustomMenuMusic
         public static AudioClip MenuMusic { get; set; }
         public static bool IsMenuSongPlaying { get; internal set; } = false;
         public static bool IsPauseOrFadeOut { get; internal set; } = true;
+        public static bool IsQuitting { get; private set; } = false;
         public int ActiveChannel => this.PreviewPlayer.GetField<int, SongPreviewPlayer>("_activeChannel");
         public AudioSource ActiveAudioSource
         {
@@ -61,7 +62,30 @@ namespace CustomMenuMusic
         #region Unity Message
         private void OnDisable()
         {
+            if (IsQuitting) {
+                return;
+            }
             MainThreadInvoker.Instance.Enqueue(this.LoadAudioClip());
+        }
+
+        internal static void HandleApplicationQuitting()
+        {
+            IsQuitting = true;
+            try {
+                AudioListener.volume = 0f;
+                AudioListener.pause = true;
+                var sources = Resources.FindObjectsOfTypeAll<AudioSource>();
+                foreach (var source in sources) {
+                    if (source) {
+                        source.Stop();
+                        source.mute = true;
+                    }
+                }
+                Logger.Log($"Application quitting, stopped {sources.Length} audio sources");
+            }
+            catch (Exception ex) {
+                Logger.Log($"{ex}", Logger.LogLevel.Error);
+            }
         }
 
         private async void Awake()
@@ -91,7 +115,7 @@ namespace CustomMenuMusic
 
         private void LateUpdate()
         {
-            if (PluginConfig.Instance.Loop) {
+            if (IsQuitting || PluginConfig.Instance.Loop) {
                 return;
             }
             if (IsPauseOrFadeOut || this._isChangeing || this._isLoadingAudioClip || this.PreviewPlayer.isActiveAndEnabled != true) {
@@ -176,7 +200,7 @@ namespace CustomMenuMusic
 
         private IEnumerator LoadAudioClip()
         {
-            if (this._isLoadingAudioClip) {
+            if (IsQuitting || this._isLoadingAudioClip) {
                 yield break;
             }
 
@@ -240,7 +264,7 @@ namespace CustomMenuMusic
 
         private IEnumerator StartAudioSource()
         {
-            if (this._isChangeing || !this.PreviewPlayer) {
+            if (IsQuitting || this._isChangeing || !this.PreviewPlayer) {
                 yield break;
             }
             this._isChangeing = true;

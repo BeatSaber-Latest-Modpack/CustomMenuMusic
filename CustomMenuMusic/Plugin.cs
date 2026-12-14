@@ -30,6 +30,7 @@ namespace CustomMenuMusic
             Logger.logger.Debug("Config loaded");
             Harmony = new HarmonyLib.Harmony(HarmonyID);
             zenjector.Install<CMMMenuInstaller>(Location.Menu);
+            UnityEngine.Application.quitting += CustomMenuMusic.HandleApplicationQuitting;
         }
 
         [OnStart]
