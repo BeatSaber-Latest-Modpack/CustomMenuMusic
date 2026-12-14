@@ -2,6 +2,7 @@
 using BeatSaberMarkupLanguage.Settings;
 using BeatSaberMarkupLanguage.ViewControllers;
 using CustomMenuMusic.Configuration;
+using CustomMenuMusic.Interfaces;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -11,6 +12,9 @@ namespace CustomMenuMusic.Views
 {
     public class ConfigViewController : BSMLAutomaticViewController, IInitializable
     {
+        [InjectOptional]
+        private readonly INowPlayable nowPlayable;
+
         [UIValue("use-custom-menu-songs")]
         public bool UseCustomMenuSongs
         {
@@ -36,6 +40,50 @@ namespace CustomMenuMusic.Views
         {
             get => PluginConfig.Instance.NowPlayingLocation;
             set => PluginConfig.Instance.NowPlayingLocation = value;
+        }
+
+        [UIValue("now-playing-offset-x")]
+        public float NowPlayingOffsetX
+        {
+            get => PluginConfig.Instance.NowPlayingOffsetX;
+            set
+            {
+                PluginConfig.Instance.NowPlayingOffsetX = value;
+                this.RefreshNowPlayingPosition();
+            }
+        }
+
+        [UIValue("now-playing-offset-y")]
+        public float NowPlayingOffsetY
+        {
+            get => PluginConfig.Instance.NowPlayingOffsetY;
+            set
+            {
+                PluginConfig.Instance.NowPlayingOffsetY = value;
+                this.RefreshNowPlayingPosition();
+            }
+        }
+
+        [UIValue("now-playing-offset-z")]
+        public float NowPlayingOffsetZ
+        {
+            get => PluginConfig.Instance.NowPlayingOffsetZ;
+            set
+            {
+                PluginConfig.Instance.NowPlayingOffsetZ = value;
+                this.RefreshNowPlayingPosition();
+            }
+        }
+
+        [UIAction("format-meters")]
+        public string OnFormatMeters(float value)
+        {
+            return $"{value:0.00} m";
+        }
+
+        private void RefreshNowPlayingPosition()
+        {
+            this.nowPlayable?.SetLocation((Location)PluginConfig.Instance.NowPlayingLocation);
         }
 
         [UIValue("now-playing-color")]

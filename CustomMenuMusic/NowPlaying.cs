@@ -113,7 +113,16 @@ namespace CustomMenuMusic
                 Logger.Log("Menu screens not found, using the default Now Playing position", Logger.LogLevel.Warning);
             }
 
-            this.rootObject.transform.SetPositionAndRotation(position, worldRotation);
+            this.rootObject.transform.SetPositionAndRotation(ApplyPlayerOffset(position), worldRotation);
+        }
+
+        private static Vector3 ApplyPlayerOffset(Vector3 position)
+        {
+            var away = new Vector3(position.x, 0f, position.z);
+            away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.forward;
+            var right = Vector3.Cross(Vector3.up, away);
+            var config = PluginConfig.Instance;
+            return position + (right * config.NowPlayingOffsetX) + (Vector3.up * config.NowPlayingOffsetY) + (away * config.NowPlayingOffsetZ);
         }
 
         private static bool TryGetPoseAboveScreen(RectTransform screenTransform, out Vector3 position, out Quaternion rotation)

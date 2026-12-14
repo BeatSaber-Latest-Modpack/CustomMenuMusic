@@ -15,6 +15,9 @@ namespace CustomMenuMusic.Configuration
         public virtual bool ShowNowPlaying { get; set; } = true;
         public virtual int NowPlayingLocation { get; set; }
         public virtual int NowPlayingColor { get; set; }
+        public virtual float NowPlayingOffsetX { get; set; } = 0f;
+        public virtual float NowPlayingOffsetY { get; set; } = 0f;
+        public virtual float NowPlayingOffsetZ { get; set; } = 0f;
         public virtual bool CustomResultSound { get; set; } = false;
         public virtual bool GrobalActiveSound { get; set; } = true;
         public virtual bool EnableSongPreview { get; set; } = true;
@@ -48,6 +51,9 @@ namespace CustomMenuMusic.Configuration
             this.ShowNowPlaying = other.ShowNowPlaying;
             this.NowPlayingLocation = other.NowPlayingLocation;
             this.NowPlayingColor = other.NowPlayingColor;
+            this.NowPlayingOffsetX = other.NowPlayingOffsetX;
+            this.NowPlayingOffsetY = other.NowPlayingOffsetY;
+            this.NowPlayingOffsetZ = other.NowPlayingOffsetZ;
             this.CustomResultSound = other.CustomResultSound;
         }
     }
