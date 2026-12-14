@@ -114,10 +114,11 @@ namespace CustomMenuMusic
                              if (!Directory.Exists(Path.Combine(UserDataPath, MenuSongsPath))) {
                                  _ = Directory.CreateDirectory(Path.Combine(UserDataPath, MenuSongsPath));
                              }
-                             this.filePathPicker = useCustomMenuSongs && this.GetAllCustomMenuSongsAsync().Any()
-                                 ? new RandomObjectPicker<string>(this.GetAllCustomMenuSongsAsync().ToArray(), 0f)
-                                 : new RandomObjectPicker<string>(this.GetAllCustomSongsAsync().ToArray(), 0f);
-                             this._overrideCustomSongsList = !this.filePathPicker.GetField<string[], RandomObjectPicker<string>>("_objects").Any();
+                             var songs = useCustomMenuSongs && this.GetAllCustomMenuSongsAsync().Any()
+                                 ? this.GetAllCustomMenuSongsAsync().ToArray()
+                                 : this.GetAllCustomSongsAsync().ToArray();
+                             this._overrideCustomSongsList = songs.Length == 0;
+                             this.filePathPicker = new RandomObjectPicker<string>(songs, 0f);
                          });
         }
 
@@ -165,6 +166,8 @@ namespace CustomMenuMusic
             return Directory.EnumerateFiles(sDir, "*.egg", SearchOption.AllDirectories);
         }
 
+        private bool HasSongs => this.filePathPicker != null && !this._overrideCustomSongsList;
+
         private string GetNewSong()
         {
             UnityEngine.Random.InitState(Plugin.Instance.Seed);
@@ -179,6 +182,12 @@ namespace CustomMenuMusic
 
             this._isLoadingAudioClip = true;
             yield return new WaitUntil(() => this.filePathPicker != null || this._overrideCustomSongsList);
+
+            if (!this.HasSongs) {
+                Logger.Log("No songs found, keeping the default menu music");
+                this._isLoadingAudioClip = false;
+                yield break;
+            }
 
             this.CurrentSongPath = this.GetNewSong();
             this.tabViewController.CurrentSongPath = PluginConfig.Instance.UseCustomMenuSongs ? "" : this.CurrentSongPath;
@@ -223,6 +232,9 @@ namespace CustomMenuMusic
 
         private void StopActiveAudioSource()
         {
+            if (!this.HasSongs) {
+                return;
+            }
             this.PreviewPlayer.gameObject.SetActive(false);
         }
 
@@ -234,7 +246,7 @@ namespace CustomMenuMusic
             this._isChangeing = true;
             yield return this.waitWhileLoading;
             try {
-                if (this.PreviewPlayer) {
+                if (this.PreviewPlayer && MenuMusic) {
                     this.PreviewPlayer.gameObject.SetActive(true);
                     this.PreviewPlayer.CrossfadeTo(MenuMusic, AudioManager.kDefaultMusicVolume, 0f, -1f, true, null);
                 }
