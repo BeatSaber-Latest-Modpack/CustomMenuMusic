@@ -174,13 +174,13 @@ namespace CustomMenuMusic
                 yield break;
             }
             Logger.Log("Loading file @ " + resultSound);
-            var clipResponse = UnityWebRequestMultimedia.GetAudioClip(ToFileUri(resultSound), AudioType.WAV);
-            yield return clipResponse.SendWebRequest();
-            if (clipResponse.error != null) {
-                Logger.Log($"Unity Web Request Failed! Error: {clipResponse.error}", Logger.LogLevel.Error);
-                yield break;
-            }
-            else {
+            // Disposed, or each request keeps its native buffers until the finalizer runs
+            using (var clipResponse = UnityWebRequestMultimedia.GetAudioClip(ToFileUri(resultSound), AudioType.WAV)) {
+                yield return clipResponse.SendWebRequest();
+                if (clipResponse.error != null) {
+                    Logger.Log($"Unity Web Request Failed! Error: {clipResponse.error}", Logger.LogLevel.Error);
+                    yield break;
+                }
                 this.ResultsViewController.SetField("_levelClearedAudioClip", DownloadHandlerAudioClip.GetContent(clipResponse));
             }
         }
@@ -216,14 +216,13 @@ namespace CustomMenuMusic
             this.CurrentSongPath = this.GetNewSong();
             this.tabViewController.CurrentSongPath = PluginConfig.Instance.UseCustomMenuSongs ? "" : this.CurrentSongPath;
             Logger.Log("Loading file @ " + this.CurrentSongPath);
-            var clipResponse = UnityWebRequestMultimedia.GetAudioClip(ToFileUri(this.CurrentSongPath), AudioType.OGGVORBIS);
-            yield return clipResponse.SendWebRequest();
-            if (clipResponse.error != null) {
-                Logger.Log($"Unity Web Request Failed! Error: {clipResponse.error}", Logger.LogLevel.Error);
-                this._isLoadingAudioClip = false;
-                yield break;
-            }
-            else {
+            using (var clipResponse = UnityWebRequestMultimedia.GetAudioClip(ToFileUri(this.CurrentSongPath), AudioType.OGGVORBIS)) {
+                yield return clipResponse.SendWebRequest();
+                if (clipResponse.error != null) {
+                    Logger.Log($"Unity Web Request Failed! Error: {clipResponse.error}", Logger.LogLevel.Error);
+                    this._isLoadingAudioClip = false;
+                    yield break;
+                }
                 if (MenuMusic != null) {
                     Destroy(MenuMusic);
                     MenuMusic = null;

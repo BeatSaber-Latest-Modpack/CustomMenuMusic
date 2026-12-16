@@ -2,7 +2,7 @@
 using CustomMenuMusic.Interfaces;
 using CustomMenuMusic.Views;
 using HMUI;
-using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -59,8 +59,9 @@ namespace CustomMenuMusic
                     try {
                         var songDirectory = Path.GetDirectoryName(newSong);
                         var infoFileName = File.Exists(Path.Combine(songDirectory, "info.json")) ? "info.json" : "info.dat";
-                        dynamic songInfo = JsonConvert.DeserializeObject(File.ReadAllText(Path.Combine(songDirectory, infoFileName)));
-                        this.songName = songInfo.songName ?? songInfo._songName;
+                        var songInfo = JObject.Parse(File.ReadAllText(Path.Combine(songDirectory, infoFileName)));
+                        // v2 and v3 maps use _songName, v4 maps song.title
+                        this.songName = (string)(songInfo["_songName"] ?? songInfo["song"]?["title"] ?? songInfo["songName"]);
 
                     }
                     catch (Exception e) {
@@ -73,7 +74,12 @@ namespace CustomMenuMusic
                 this.songName = newSong;
             }
 
-            this._nowPlayingText.text = this.songName != null || this.songName != string.Empty ? $"{LabelText}{this.songName}" : string.Empty;
+            if (string.IsNullOrWhiteSpace(this.songName) && isPath) {
+                this.songName = Path.GetFileNameWithoutExtension(newSong);
+            }
+
+            this._nowPlayingText.text = string.IsNullOrWhiteSpace(this.songName) ? string.Empty : $"{LabelText}{this.songName}";
+            this.RefreshText();
 
             this.tabViewController.SongName = this.songName;
         }
@@ -209,6 +215,21 @@ namespace CustomMenuMusic
             this.SetTextColor();
         }
 
+        // The menu is turned off while a map plays, and the text can be changed in the meantime
+        private void OnEnable()
+        {
+            this.RefreshText();
+        }
+
+        private void RefreshText()
+        {
+            if (this._nowPlayingText == null || this.rootObject == null || !this.rootObject.activeInHierarchy) {
+                return;
+            }
+            this._nowPlayingText.ForceMeshUpdate();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(this.rootObject.transform as RectTransform);
+        }
+
         private void Start()
         {
             this.SetLocation((Location)PluginConfig.Instance.NowPlayingLocation);
@@ -238,6 +259,8 @@ namespace CustomMenuMusic
             textMesh.text = text;
             textMesh.fontSize = 4;
             textMesh.overrideColorTags = true;
+            // A long song name would otherwise wrap onto lines that end up hidden behind the menu screen
+            textMesh.enableWordWrapping = false;
             textMesh.color = Color.white;
 
             textMesh.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
